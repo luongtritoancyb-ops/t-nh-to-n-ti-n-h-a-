@@ -36,17 +36,24 @@ GENERATIONS = 300
 RUNS = 30
 
 
-def save_csv(path, rows):
+def append_csv(path, rows):
     if not rows:
         return
 
+    if isinstance(rows, dict):
+        rows = [rows]
+
+    file_exists = path.exists() and path.stat().st_size > 0
+    encoding = "utf-8" if file_exists else "utf-8-sig"
+
     with path.open(
-        "w", newline="", encoding="utf-8-sig"
+        "a", newline="", encoding=encoding
     ) as file:
         writer = csv.DictWriter(
             file, fieldnames=rows[0].keys()
         )
-        writer.writeheader()
+        if not file_exists:
+            writer.writeheader()
         writer.writerows(rows)
 
 
@@ -54,8 +61,10 @@ def main():
     output = Path("results/official")
     output.mkdir(parents=True, exist_ok=True)
 
-    raw_rows = []
-    summary_rows = []
+    raw_path = output / "raw_results.csv"
+    summary_path = output / "summary_results.csv"
+    raw_path.unlink(missing_ok=True)
+    summary_path.unlink(missing_ok=True)
 
     for name, (function, bound) in BENCHMARKS.items():
         print(f"\n========== {name} ==========")
@@ -80,7 +89,7 @@ def main():
                 score = float(result["best_fitness"])
                 values.append(score)
 
-                raw_rows.append({
+                raw_row = {
                     "benchmark": name,
                     "algorithm": alg_name,
                     "dimension": DIMENSION,
@@ -88,7 +97,8 @@ def main():
                     "seed": seed,
                     "fitness": score,
                     "evaluations": result["evaluations"],
-                })
+                }
+                append_csv(raw_path, raw_row)
 
             scores[alg_name] = np.asarray(values)
 
@@ -119,7 +129,7 @@ def main():
                         ).pvalue
                     )
 
-            summary_rows.append({
+            summary_row = {
                 "benchmark": name,
                 "algorithm": alg_name,
                 "dimension": DIMENSION,
@@ -130,10 +140,8 @@ def main():
                 "best": float(np.min(values)),
                 "worst": float(np.max(values)),
                 "p_value_vs_DE": p_value,
-            })
-
-        save_csv(output / "raw_results.csv", raw_rows)
-        save_csv(output / "summary_results.csv", summary_rows)
+            }
+            append_csv(summary_path, summary_row)
 
     print("\nHOAN THANH 30 LAN CHAY!")
     print("Ket qua:", output)

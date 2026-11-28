@@ -48,28 +48,37 @@ RUNS = 10
 OUTPUT = Path("results/dimensions")
 
 
-def save_csv(path, rows):
+def append_csv(path, rows):
     if not rows:
         return
 
+    if isinstance(rows, dict):
+        rows = [rows]
+
+    file_exists = path.exists() and path.stat().st_size > 0
+    encoding = "utf-8" if file_exists else "utf-8-sig"
+
     with path.open(
-        "w",
+        "a",
         newline="",
-        encoding="utf-8-sig",
+        encoding=encoding,
     ) as file:
         writer = csv.DictWriter(
             file,
             fieldnames=rows[0].keys(),
         )
-        writer.writeheader()
+        if not file_exists:
+            writer.writeheader()
         writer.writerows(rows)
 
 
 def main():
     OUTPUT.mkdir(parents=True, exist_ok=True)
 
-    raw_rows = []
-    summary_rows = []
+    raw_path = OUTPUT / "raw_results.csv"
+    summary_path = OUTPUT / "summary_results.csv"
+    raw_path.unlink(missing_ok=True)
+    summary_path.unlink(missing_ok=True)
 
     start_time = time.perf_counter()
 
@@ -108,7 +117,7 @@ def main():
                         result["evaluations"]
                     )
 
-                    raw_rows.append({
+                    raw_row = {
                         "dimension": dimension,
                         "benchmark": name,
                         "algorithm": alg_name,
@@ -116,7 +125,8 @@ def main():
                         "seed": seed,
                         "fitness": score,
                         "evaluations": result["evaluations"],
-                    })
+                    }
+                    append_csv(raw_path, raw_row)
 
                 if len(set(evaluations)) != 1:
                     raise RuntimeError(
@@ -147,7 +157,7 @@ def main():
                         ).pvalue
                     )
 
-                summary_rows.append({
+                summary_row = {
                     "dimension": dimension,
                     "benchmark": name,
                     "algorithm": alg_name,
@@ -158,17 +168,8 @@ def main():
                     "best": float(np.min(values)),
                     "worst": float(np.max(values)),
                     "p_value_vs_DE": p_value,
-                })
-
-            save_csv(
-                OUTPUT / "raw_results.csv",
-                raw_rows,
-            )
-
-            save_csv(
-                OUTPUT / "summary_results.csv",
-                summary_rows,
-            )
+                }
+                append_csv(summary_path, summary_row)
 
     elapsed = time.perf_counter() - start_time
 

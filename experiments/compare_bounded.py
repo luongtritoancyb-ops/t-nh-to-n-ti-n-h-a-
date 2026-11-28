@@ -1,5 +1,6 @@
 
 from pathlib import Path
+import csv
 
 import numpy as np
 import pandas as pd
@@ -39,7 +40,30 @@ OUTPUT = Path("results/cec2017/bounded")
 OUTPUT.mkdir(parents=True, exist_ok=True)
 
 
+def append_csv(path, rows):
+    if not rows:
+        return
+
+    if isinstance(rows, dict):
+        rows = [rows]
+
+    file_exists = path.exists() and path.stat().st_size > 0
+    encoding = "utf-8" if file_exists else "utf-8-sig"
+
+    with path.open(
+        "a", newline="", encoding=encoding
+    ) as file:
+        writer = csv.DictWriter(
+            file, fieldnames=rows[0].keys()
+        )
+        if not file_exists:
+            writer.writeheader()
+        writer.writerows(rows)
+
+
 def main():
+    raw_path = OUTPUT / "raw_results.csv"
+    raw_path.unlink(missing_ok=True)
     rows = []
 
     for name, benchmark_class in FUNCTIONS.items():
@@ -75,24 +99,20 @@ def main():
 
                 errors.append(error)
 
-                rows.append({
+                raw_row = {
                     "function": name,
                     "algorithm": alg_name,
                     "seed": seed,
                     "error": error,
-                })
+                }
+                rows.append(raw_row)
+                append_csv(raw_path, raw_row)
 
             print(
                 f"{alg_name:10s} | "
                 f"Mean={np.mean(errors):.6e} | "
                 f"Median={np.median(errors):.6e} | "
                 f"Std={np.std(errors, ddof=1):.6e}"
-            )
-
-            pd.DataFrame(rows).to_csv(
-                OUTPUT / "raw_results.csv",
-                index=False,
-                encoding="utf-8-sig",
             )
 
     df = pd.DataFrame(rows)
