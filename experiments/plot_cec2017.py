@@ -1,84 +1,56 @@
-
 from pathlib import Path
 
-import matplotlib.pyplot as plt
-import numpy as np
-import pandas as pd
+from utils.visualization import (
+    build_visualization_data,
+    plot_unified_analysis,
+)
 
 
 INPUT = Path("results/cec2017/official")
 OUTPUT = Path("results/cec2017/figures")
 OUTPUT.mkdir(parents=True, exist_ok=True)
 
-FUNCTIONS = ["F1", "F5", "F10"]
-ALGORITHMS = ["DE", "DE-AF", "DE-ACR", "DE-AFCR"]
+FUNCTIONS = ["F1", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10"]
+ALGORITHMS = [
+    "DE",
+    "DE-AF",
+    "DE-ACR",
+    "DE-AFCR",
+    "DE-AFCR-B",
+    "DE-Advanced",
+]
+POPULATION_SIZE = 50
 
-# 1. Ve bieu do hoi tu
-for function in FUNCTIONS:
-    plt.figure(figsize=(10, 6))
+FIXED_PARAMS = {
+    "DE": {"F": 0.5, "CR": 0.9},
+    "DE-AF": {"CR": 0.9},
+    "DE-ACR": {"F": 0.5},
+}
 
-    for algorithm in ALGORITHMS:
-        path = INPUT / f"{function}_{algorithm}_history.csv"
 
-        df = pd.read_csv(path)
-
-        plt.semilogy(
-            df["evaluations"],
-            np.maximum(df["mean_error"], 1e-12),
-            label=algorithm,
-            linewidth=2,
+def main():
+    for function in FUNCTIONS:
+        data = build_visualization_data(
+            raw_csv_path=INPUT / "raw_results.csv",
+            history_dir=INPUT,
+            function_name=function,
+            algorithms=ALGORITHMS,
+            fixed_params=FIXED_PARAMS,
         )
 
-    plt.title(f"CEC2017 {function} - Convergence")
-    plt.xlabel("Function Evaluations (FEs)")
-    plt.ylabel("Mean Error (log scale)")
-    plt.legend()
-    plt.grid(True, which="both", alpha=0.3)
-    plt.tight_layout()
+        plot_unified_analysis(
+            data_by_algorithm=data,
+            function_name=f"CEC2017 {function}",
+            save_path=OUTPUT / f"{function}_unified_analysis.png",
+            population_size=POPULATION_SIZE,
+        )
 
-    plt.savefig(
-        OUTPUT / f"{function}_convergence.png",
-        dpi=300,
-    )
-    plt.close()
+    print("\n===== HOAN THANH BIEU DO HOP NHAT CEC2017 =====")
+    charts = sorted(OUTPUT.glob("*_unified_analysis.png"))
+    for path in charts:
+        print(path)
+    print("\nTong so bieu do:", len(charts))
 
-# 2. Ve boxplot
-raw = pd.read_csv(INPUT / "raw_results.csv")
 
-for function in FUNCTIONS:
-    subset = raw[raw["function"] == function]
-
-    data = [
-        subset[
-            subset["algorithm"] == algorithm
-        ]["error"].to_numpy()
-        for algorithm in ALGORITHMS
-    ]
-
-    plt.figure(figsize=(9, 6))
-
-    plt.boxplot(
-        data,
-        tick_labels=ALGORITHMS,
-        showmeans=True,
-    )
-
-    plt.yscale("symlog", linthresh=1e-8)
-    plt.title(f"CEC2017 {function} - Error Distribution")
-    plt.ylabel("Final Error (symlog scale)")
-    plt.grid(True, alpha=0.3)
-    plt.tight_layout()
-
-    plt.savefig(
-        OUTPUT / f"{function}_boxplot.png",
-        dpi=300,
-    )
-    plt.close()
-
-# 3. In thong bao
-print("\n===== HOAN THANH BIEU DO CEC2017 =====")
-
-for path in sorted(OUTPUT.glob("*.png")):
-    print(path)
-
-print("\nTong so bieu do:", len(list(OUTPUT.glob("*.png"))))
+if __name__ == "__main__":
+    main()

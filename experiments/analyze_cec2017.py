@@ -13,7 +13,14 @@ OUTPUT = Path("results/cec2017/analysis")
 
 OUTPUT.mkdir(parents=True, exist_ok=True)
 
-ALGORITHMS = ["DE", "DE-AF", "DE-ACR", "DE-AFCR"]
+ALGORITHMS = [
+    "DE",
+    "DE-AF",
+    "DE-ACR",
+    "DE-AFCR",
+    "DE-AFCR-B",
+    "DE-Advanced",
+]
 
 df = pd.read_csv(INPUT)
 
@@ -106,7 +113,7 @@ for function, group in df.groupby("function"):
 
 tests = pd.DataFrame(rows)
 
-# 3. Holm correction cho 9 phep so sanh
+# 3. Holm correction cho toan bo phep so sanh
 _, p_adjusted, _, _ = multipletests(
     tests["p_value"],
     alpha=0.05,

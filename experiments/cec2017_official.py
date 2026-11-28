@@ -18,11 +18,23 @@ from algorithms.de_adaptive_cr import (
 from algorithms.adaptive_de import (
     differential_evolution_adaptive,
 )
+from algorithms.de_adaptive_bounded import (
+    differential_evolution_bounded,
+)
+from algorithms.advanced_de import (
+    differential_evolution_advanced,
+)
 
 
 FUNCTIONS = {
     "F1": cec2017.F12017,
+    "F3": cec2017.F32017,
+    "F4": cec2017.F42017,
     "F5": cec2017.F52017,
+    "F6": cec2017.F62017,
+    "F7": cec2017.F72017,
+    "F8": cec2017.F82017,
+    "F9": cec2017.F92017,
     "F10": cec2017.F102017,
 }
 
@@ -31,6 +43,8 @@ ALGORITHMS = {
     "DE-AF": differential_evolution_adaptive_f,
     "DE-ACR": differential_evolution_adaptive_cr,
     "DE-AFCR": differential_evolution_adaptive,
+    "DE-AFCR-B": differential_evolution_bounded,
+    "DE-Advanced": differential_evolution_advanced,
 }
 
 DIMENSION = 10
@@ -39,7 +53,6 @@ GENERATIONS = 300
 RUNS = 30
 
 OUTPUT = Path("results/cec2017/official")
-EXPECTED_EVALUATIONS = POPULATION_SIZE * (GENERATIONS + 1)
 
 
 def save_csv(path, rows):
